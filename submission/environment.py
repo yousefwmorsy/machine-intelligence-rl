@@ -4,7 +4,17 @@ from typing import Any
 
 import gymnasium as gym
 
-from rl_lab.contracts import SLIP
+from rl_lab.contracts import (
+    COLS,
+    MAP,
+    MOVES,
+    REWARDS,
+    ROWS,
+    SLIP,
+    START,
+    STATE_COUNT,
+    STEP_REWARD,
+)
 
 
 class DeliveryEnv(gym.Env[int, int]):
@@ -19,7 +29,10 @@ class DeliveryEnv(gym.Env[int, int]):
         if not 0 <= slip <= 1:
             raise ValueError("slip must be between 0 and 1.")
         self.slip = slip
-        raise NotImplementedError("Set up the action and observation spaces in DeliveryEnv.__init__.")
+        self.observation_space = gym.spaces.Discrete(STATE_COUNT)
+        self.action_space = gym.spaces.Discrete(4)  # Up, Right, Down, Left
+        self._terrain = "".join(MAP)
+        self._state = START
 
     def reset(self, *, seed: int | None = None,
               options: dict[str, Any] | None = None) -> tuple[int, dict[str, Any]]:
@@ -29,7 +42,9 @@ class DeliveryEnv(gym.Env[int, int]):
             seed: Gymnasium RNG seed for reproducible transitions. None keeps the current RNG.
             options: Optional reset settings from Gymnasium callers. This maze has none.
         """
-        raise NotImplementedError("Implement DeliveryEnv.reset, including Gymnasium seeding.")
+        super().reset(seed=seed)
+        self._state = START
+        return self._state, {}
 
     def step(self, action: int) -> tuple[int, float, bool, bool, dict[str, Any]]:
         """Return (next observation, reward, terminated, truncated, info).
@@ -39,4 +54,34 @@ class DeliveryEnv(gym.Env[int, int]):
 
         The info fields describe the executed direction and the outcome.
         """
-        raise NotImplementedError("Implement DeliveryEnv.step using the maze rules in Part 4.")
+        if action not in self.action_space:
+            raise ValueError(f"Invalid action {action!r}.")
+
+        actual_action = action
+        if self.slip > 0 and self.np_random.random() < self.slip:
+            turn = 1 if self.np_random.random() < 0.5 else -1
+            actual_action = (action + turn) % 4
+
+        row, col = divmod(self._state, COLS)
+        dr, dc = MOVES[actual_action]
+        next_row, next_col = row + dr, col + dc
+        if (0 <= next_row < ROWS and 0 <= next_col < COLS
+                and MAP[next_row][next_col] != "#"):
+            self._state = next_row * COLS + next_col
+
+        tile = self._terrain[self._state]
+        if tile == "G":
+            reward = REWARDS["G"]
+            terminated = True
+            outcome = "goal"
+        elif tile == "X":
+            reward = REWARDS["X"]
+            terminated = True
+            outcome = "hazard"
+        else:
+            reward = STEP_REWARD
+            terminated = False
+            outcome = None
+
+        info = {"actual_action": actual_action, "outcome": outcome}
+        return self._state, reward, terminated, False, info
