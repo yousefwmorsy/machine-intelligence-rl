@@ -12,8 +12,12 @@ def choose_action(values: ArrayLike, epsilon: float, rng: np.random.Generator) -
         epsilon: Probability of choosing an action through exploration.
         rng: Supplied random generator for exploration and greedy ties.
     """
-    raise NotImplementedError("Implement epsilon-greedy action selection.")
-
+    if rng.random() < epsilon:
+        return rng.integers(len(values))
+    else:
+        max_value = np.max(values)
+        best_actions = np.flatnonzero(values == max_value)
+        return rng.choice(best_actions)
 
 def q_learning_update(current: float, reward: float, next_values: ArrayLike, *, alpha: float,
                       gamma: float, terminated: bool) -> float:
