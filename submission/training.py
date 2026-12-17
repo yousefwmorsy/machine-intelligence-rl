@@ -74,4 +74,8 @@ def log_episode(run: Logger, episode: int, result: Episode) -> None:
         episode: One-based training episode number.
         result: Total reward, step count, and outcome returned by run_episode.
     """
-    raise NotImplementedError("Log the episode number, return, and whether the robot reached the goal.")
+    run.log({
+        "episode": episode,
+        "episode_return": result.total_reward,
+        "goal_reached": int(result.outcome == "goal"),
+    })
