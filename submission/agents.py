@@ -31,7 +31,12 @@ def q_learning_update(current: float, reward: float, next_values: ArrayLike, *, 
         gamma: Discount factor for future rewards.
         terminated: Whether the transition reached a true terminal state.
     """
-    raise NotImplementedError("Implement the Q-learning update.")
+    if terminated:
+        target = reward
+    else:
+        target = reward + gamma * float(np.max(next_values))
+
+    return float(current + alpha * (target - current))
 
 
 def sarsa_update(current: float, reward: float, next_values: ArrayLike, next_action: int | None, *,
@@ -47,4 +52,9 @@ def sarsa_update(current: float, reward: float, next_values: ArrayLike, next_act
         gamma: Discount factor for future rewards.
         terminated: Whether the transition reached a true terminal state.
     """
-    raise NotImplementedError("Implement the SARSA update.")
+    if terminated:
+        target = reward
+    else:
+        target = reward + gamma * float(next_values[next_action])
+    
+    return (current + alpha * (target - current))
